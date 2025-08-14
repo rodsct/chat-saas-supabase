@@ -22,7 +22,9 @@
       "Bash(npx next dev:*)",
       "Bash(timeout 15s npx next dev -p 3002 --turbopack)",
       "Bash(taskkill:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(git push:*)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []
