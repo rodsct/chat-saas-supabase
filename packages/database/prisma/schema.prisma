@@ -8,14 +8,109 @@ generator client {
 }
 
 datasource db {
-  provider     = "postgresql"
-  url          = env("DATABASE_URL")
-  relationMode = "prisma"
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
-// This is a stub model.
-// Delete it and add your own Prisma models.
-model Page {
-  id   Int    @id @default(autoincrement())
-  name String
+// User model for SaaS chat application
+model User {
+  id      String  @id @default(cuid())
+  clerkId String  @unique
+  email   String  @unique
+  name    String?
+  avatar  String?
+
+  // Subscription details
+  stripeCustomerId   String?
+  subscriptionId     String?
+  subscriptionPlan   String   @default("free") // free, pro, enterprise
+  subscriptionStatus String   @default("inactive") // active, inactive, canceled, past_due
+  messageQuota       Int      @default(50) // Messages per month based on plan
+  usedMessages       Int      @default(0)
+  quotaResetDate     DateTime @default(now())
+
+  // Relationships
+  chats    Chat[]
+  messages Message[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Chat sessions
+model Chat {
+  id     String @id @default(cuid())
+  title  String @default("New Chat")
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // N8N workflow configuration
+  n8nWorkflowId String?
+  agentConfig   Json? // Configuration for the AI agent
+
+  messages Message[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("chats")
+}
+
+// Individual messages in chats
+model Message {
+  id      String      @id @default(cuid())
+  content String
+  role    MessageRole // user, assistant, system
+
+  chatId String
+  chat   Chat   @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // N8N integration
+  n8nExecutionId String? // Reference to N8N workflow execution
+
+  metadata Json? // Additional metadata (tokens used, processing time, etc.)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("messages")
+}
+
+// Subscription plans configuration
+model SubscriptionPlan {
+  id           String @id @default(cuid())
+  name         String @unique
+  stripeId     String @unique
+  price        Int // Price in cents
+  messageQuota Int // Messages per month
+  features     Json // Additional features as JSON
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("subscription_plans")
+}
+
+// Usage tracking for analytics
+model UsageLog {
+  id       String  @id @default(cuid())
+  userId   String
+  chatId   String?
+  action   String // message_sent, workflow_executed, etc.
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@map("usage_logs")
+}
+
+enum MessageRole {
+  user
+  assistant
+  system
 }

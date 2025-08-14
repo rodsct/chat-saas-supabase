@@ -1,19 +1,31 @@
-import { authMiddleware } from '@repo/auth/middleware';
+import { updateSession } from '@repo/supabase/middleware';
 import {
   noseconeMiddleware,
   noseconeOptions,
   noseconeOptionsWithToolbar,
 } from '@repo/security/middleware';
-import type { NextMiddleware } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { env } from './env';
 
-const securityHeaders = env.FLAGS_SECRET
-  ? noseconeMiddleware(noseconeOptionsWithToolbar)
-  : noseconeMiddleware(noseconeOptions);
-
-export default authMiddleware(() =>
-  securityHeaders()
-) as unknown as NextMiddleware;
+export async function middleware(request: NextRequest) {
+  // Update Supabase session
+  const supabaseResponse = await updateSession(request);
+  
+  // Apply security headers
+  const securityMiddleware = env.FLAGS_SECRET
+    ? noseconeMiddleware(noseconeOptionsWithToolbar)
+    : noseconeMiddleware(noseconeOptions);
+    
+  const securityResponse = await securityMiddleware(request, NextResponse.next());
+  
+  // Merge responses - prioritize Supabase response for redirects
+  if (supabaseResponse.status !== 200) {
+    return supabaseResponse;
+  }
+  
+  return securityResponse;
+}
 
 export const config = {
   matcher: [

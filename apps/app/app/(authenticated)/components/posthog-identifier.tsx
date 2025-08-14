@@ -1,12 +1,12 @@
 'use client';
 
 import { useAnalytics } from '@repo/analytics/posthog/client';
-import { useUser } from '@repo/auth/client';
+import { useSupabaseUser } from '@repo/supabase/hooks';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
 export const PostHogIdentifier = () => {
-  const { user } = useUser();
+  const { user } = useSupabaseUser();
   const identified = useRef(false);
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -31,12 +31,12 @@ export const PostHogIdentifier = () => {
     }
 
     analytics.identify(user.id, {
-      email: user.emailAddresses.at(0)?.emailAddress,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      createdAt: user.createdAt,
-      avatar: user.imageUrl,
-      phoneNumber: user.phoneNumbers.at(0)?.phoneNumber,
+      email: user.email,
+      firstName: user.user_metadata?.full_name?.split(' ')[0],
+      lastName: user.user_metadata?.full_name?.split(' ')[1],
+      createdAt: user.created_at,
+      avatar: user.user_metadata?.avatar_url,
+      phoneNumber: user.phone,
     });
 
     identified.current = true;

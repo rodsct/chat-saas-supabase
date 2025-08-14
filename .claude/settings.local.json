@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm migrate:*)",
+      "Bash(npm:*)",
+      "Bash(pnpm install:*)",
+      "Bash(npx pnpm install:*)",
+      "Bash(npx pnpm migrate:*)",
+      "Bash(DATABASE_URL=\"file:./dev.db\" npx prisma format)",
+      "Bash(DATABASE_URL=\"file:./dev.db\" npx prisma generate)",
+      "Bash(DATABASE_URL=\"file:./dev.db\" npx prisma db push)",
+      "Bash(npx pnpm add:*)",
+      "Bash(node:*)",
+      "Bash(rm:*)",
+      "Bash(npx tsx:*)",
+      "Bash(npx dotenv -e .env.local -- npx tsx scripts/migrate-supabase.ts:*)",
+      "Bash(npx dotenv:*)",
+      "Bash(npx tsc:*)",
+      "Bash(timeout 30s npm run dev)",
+      "Bash(timeout 20s npm run dev)",
+      "Bash(timeout 20s npx next dev -p 3002 --turbopack)",
+      "Bash(npx next dev:*)",
+      "Bash(timeout 15s npx next dev -p 3002 --turbopack)",
+      "Bash(taskkill:*)",
+      "Bash(curl:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

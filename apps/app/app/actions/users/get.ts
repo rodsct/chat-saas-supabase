@@ -1,21 +1,12 @@
 'use server';
 
-import {
-  type OrganizationMembership,
-  auth,
-  clerkClient,
-} from '@repo/auth/server';
+import { getCurrentUser, createClient } from '@repo/supabase/server';
 
-const getName = (user: OrganizationMembership): string | undefined => {
-  let name = user.publicUserData?.firstName;
-
-  if (name && user.publicUserData?.lastName) {
-    name = `${name} ${user.publicUserData.lastName}`;
-  } else if (!name) {
-    name = user.publicUserData?.identifier;
-  }
-
-  return name;
+type User = {
+  id: string;
+  name: string | null;
+  email: string | null;
+  avatar: string | null;
 };
 
 const colors = [
@@ -42,37 +33,39 @@ export const getUsers = async (
   userIds: string[]
 ): Promise<
   | {
-      data: Liveblocks['UserMeta']['info'][];
+      data: Array<{
+        name: string;
+        picture: string;
+        color: string;
+      }>;
     }
   | {
       error: unknown;
     }
 > => {
   try {
-    const { orgId } = await auth();
-
-    if (!orgId) {
+    const currentUser = await getCurrentUser();
+    
+    if (!currentUser) {
       throw new Error('Not logged in');
     }
 
-    const clerk = await clerkClient();
+    const supabase = await createClient();
 
-    const members = await clerk.organizations.getOrganizationMembershipList({
-      organizationId: orgId,
-      limit: 100,
-    });
+    const { data: users, error } = await supabase
+      .from('users')
+      .select('id, name, email, avatar')
+      .in('auth_id', userIds);
 
-    const data: Liveblocks['UserMeta']['info'][] = members.data
-      .filter(
-        (user) =>
-          user.publicUserData?.userId &&
-          userIds.includes(user.publicUserData.userId)
-      )
-      .map((user) => ({
-        name: getName(user) ?? 'Unknown user',
-        picture: user.publicUserData?.imageUrl ?? '',
-        color: colors[Math.floor(Math.random() * colors.length)],
-      }));
+    if (error) {
+      throw error;
+    }
+
+    const data = users.map((user) => ({
+      name: user.name ?? user.email ?? 'Unknown user',
+      picture: user.avatar ?? '',
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
 
     return { data };
   } catch (error) {

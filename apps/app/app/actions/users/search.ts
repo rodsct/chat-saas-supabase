@@ -1,23 +1,7 @@
 'use server';
 
-import {
-  type OrganizationMembership,
-  auth,
-  clerkClient,
-} from '@repo/auth/server';
+import { getCurrentUser, createClient } from '@repo/supabase/server';
 import Fuse from 'fuse.js';
-
-const getName = (user: OrganizationMembership): string | undefined => {
-  let name = user.publicUserData?.firstName;
-
-  if (name && user.publicUserData?.lastName) {
-    name = `${name} ${user.publicUserData.lastName}`;
-  } else if (!name) {
-    name = user.publicUserData?.identifier;
-  }
-
-  return name;
-};
 
 export const searchUsers = async (
   query: string
@@ -30,26 +14,29 @@ export const searchUsers = async (
     }
 > => {
   try {
-    const { orgId } = await auth();
+    const currentUser = await getCurrentUser();
 
-    if (!orgId) {
+    if (!currentUser) {
       throw new Error('Not logged in');
     }
 
-    const clerk = await clerkClient();
+    const supabase = await createClient();
 
-    const members = await clerk.organizations.getOrganizationMembershipList({
-      organizationId: orgId,
-      limit: 100,
-    });
+    const { data: users, error } = await supabase
+      .from('users')
+      .select('id, name, email, auth_id')
+      .limit(100);
 
-    const users = members.data.map((user) => ({
-      id: user.id,
-      name: getName(user) ?? user.publicUserData?.identifier,
-      imageUrl: user.publicUserData?.imageUrl,
+    if (error) {
+      throw error;
+    }
+
+    const searchableUsers = users.map((user) => ({
+      id: user.auth_id,
+      name: user.name ?? user.email ?? 'Unknown user',
     }));
 
-    const fuse = new Fuse(users, {
+    const fuse = new Fuse(searchableUsers, {
       keys: ['name'],
       minMatchCharLength: 1,
       threshold: 0.3,

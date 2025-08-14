@@ -1,4 +1,4 @@
-import { auth, currentUser } from '@repo/auth/server';
+import { getCurrentUser, createClient } from '@repo/supabase/server';
 import { authenticate } from '@repo/collaboration/auth';
 
 const COLORS = [
@@ -22,20 +22,30 @@ const COLORS = [
 ];
 
 export const POST = async () => {
-  const user = await currentUser();
-  const { orgId } = await auth();
+  const user = await getCurrentUser();
+  const supabase = await createClient();
 
-  if (!user || !orgId) {
+  if (!user) {
     return new Response('Unauthorized', { status: 401 });
+  }
+
+  // Get user profile from database
+  const { data: userProfile } = await supabase
+    .from('users')
+    .select('*')
+    .eq('auth_id', user.id)
+    .single();
+
+  if (!userProfile) {
+    return new Response('User not found', { status: 404 });
   }
 
   return authenticate({
     userId: user.id,
-    orgId,
+    orgId: 'default', // For now, use a default org since we don't have organizations yet
     userInfo: {
-      name:
-        user.fullName ?? user.emailAddresses.at(0)?.emailAddress ?? undefined,
-      avatar: user.imageUrl ?? undefined,
+      name: userProfile.name ?? user.email ?? undefined,
+      avatar: userProfile.avatar ?? undefined,
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
     },
   });
